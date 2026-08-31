@@ -65,7 +65,7 @@ const config = {
     {
       type: 'bot',
       id: '1',
-      message: `👋 Olá! Eu sou o MentorIA EaD, seu assistente virtual para a Educação a Distância do IFB. Posso ajudar com dúvidas sobre normas, portarias, resoluções e orientações da EaD, além de auxiliar no uso do AVA Institucional. Como posso ajudar você hoje? 💻📚`,
+      message: `👋 Olá! Eu sou o MentorIA EaD, seu assistente virtual para a Educação a Distância do IFB. Posso ajudar com dúvidas sobre normas, portarias, resoluções e orientações da DEaD, além de auxiliar no uso do AVA Institucional. Como posso ajudar você hoje? 💻📚`,
     },
   ],
 
