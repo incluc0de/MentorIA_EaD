@@ -126,7 +126,7 @@ const ActionProvider = ({ createChatBotMessage, setState, children }) => {
              'https://cors-anywhere.herokuapp.com/http://200.130.152.78:5678/webhook/mentoria'
         */
       const response = await fetch(
-        'https://n8n.incluc0de.com.br/webhook/mentoria',
+        'https://n8n.incluc0de.com.br/webhook/mentoread',
         {
           method: 'POST',
           headers: {
