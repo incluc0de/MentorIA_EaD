@@ -1,61 +1,56 @@
 // Chat.jsx
-import React from 'react';
+import React, { useState } from 'react';
 import Chatbot from 'react-chatbot-kit';
 import 'react-chatbot-kit/build/main.css';
 import './ifbbot.css';
 
 import MarkdownMessage from './MarkdownMessage';
 
-//import BotAvatar from './avatar1.svg';
-//import UserAvatar from './avatar2.svg';
-
 //==== Gera SessionId =======
 function getTurno() {
   const hora = new Date().getHours();
+
   if (hora >= 5 && hora < 12) return 'manha';
   if (hora >= 12 && hora < 18) return 'tarde';
+
   return 'noite';
 }
 
 // Função principal para gerar o sessionId
 function generateSessionId() {
-  // Captura data e hora no formato ISO compacto
-  //const data = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
-
   const hoje = new Date();
+
   const ano = hoje.getFullYear();
   const mes = String(hoje.getMonth() + 1).padStart(2, '0');
   const dia = String(hoje.getDate()).padStart(2, '0');
-  const data = `${ano}${mes}${dia}`; // Ex: 20251021
+
+  const data = `${ano}${mes}${dia}`;
 
   const turno = getTurno();
 
-  // Identifica o navegador (browser)
+  // Identifica o navegador
   const browser = (() => {
     const ua = navigator.userAgent.toLowerCase();
+
     if (ua.includes('chrome') && !ua.includes('edge')) return 'chrome';
     if (ua.includes('firefox')) return 'firefox';
     if (ua.includes('safari') && !ua.includes('chrome')) return 'safari';
     if (ua.includes('edge')) return 'edge';
     if (ua.includes('opera') || ua.includes('opr')) return 'opera';
+
     return 'outro';
   })();
 
-  // Cria um hash simples a partir das informações
-  const base = `${data}-${turno}-${browser}`;
-  const hash = btoa(base)
-    .replace(/[^a-zA-Z0-9]/g, '')
-    .slice(0, 12);
-
-  // SessionId final (ex: 20251021T0830_MANHA_CHROME_abcd1234)
-  // return `${data}_${turno}_${browser}_${hash}`;
   return `${data}_${turno}_${browser}`;
 }
 
-// Exemplo de uso:
+// Gera o sessionId
 const sessionId = generateSessionId();
+
 console.log('Session ID gerado:', sessionId);
+
 //===== fim SessionId =======
+
 
 // === Configuração do chatbot ===
 const config = {
@@ -65,18 +60,26 @@ const config = {
     {
       type: 'bot',
       id: '1',
-      message: `👋 Olá! Eu sou o MentorIA EaD, seu assistente virtual para a Educação a Distância do IFB. Posso ajudar com dúvidas sobre normas, portarias, resoluções e orientações da DEaD, além de auxiliar no uso do AVA Institucional. Como posso ajudar você hoje? 💻📚`,
+      message:
+        '👋 Olá! Eu sou o MentorIA EaD, seu assistente virtual para a Educação a Distância do IFB. ' +
+        'Posso ajudar com dúvidas sobre normas, portarias, resoluções e orientações da DEaD, ' +
+        'além de auxiliar no uso do AVA Institucional. Como posso ajudar você hoje? 💻📚',
     },
   ],
 
   customStyles: {
-    botMessageBox: { backgroundColor: '#98A92C' },
-    chatButton: { backgroundColor: '#509E2F' },
+    botMessageBox: {
+      backgroundColor: '#98A92C',
+    },
+
+    chatButton: {
+      backgroundColor: '#509E2F',
+    },
   },
 
   // === Avatares customizados ===
   customComponents: {
-    botAvatar: (props) => (
+    botAvatar: () => (
       <img
         src={`${import.meta.env.BASE_URL}MentorIA_EaD_avatar.svg`}
         alt="MentorIA"
@@ -90,7 +93,8 @@ const config = {
         }}
       />
     ),
-    userAvatar: (props) => (
+
+    userAvatar: () => (
       <img
         src={`${import.meta.env.BASE_URL}ifb_estudante_avatar.svg`}
         alt="Estudante IFB"
@@ -104,35 +108,48 @@ const config = {
         }}
       />
     ),
-    botChatMessage: (props) => <MarkdownMessage {...props} />,
+
+    botChatMessage: (props) => (
+      <MarkdownMessage {...props} />
+    ),
   },
 };
 
-// === Funções do chatbot ===
+
+// === MessageParser ===
 const MessageParser = ({ children, actions }) => {
-  const parse = (message) => actions.handleUserMessage(message);
+  const parse = (message) => {
+    actions.handleUserMessage(message);
+  };
+
   return React.Children.map(children, (child) =>
     React.cloneElement(child, { parse })
   );
 };
 
-const ActionProvider = ({ createChatBotMessage, setState, children }) => {
+
+// === ActionProvider ===
+const ActionProvider = ({
+  createChatBotMessage,
+  setState,
+  children,
+  setLoading,
+}) => {
   const handleUserMessage = async (message) => {
+    // Mostra o indicador de processamento
+    setLoading(true);
+
     try {
-      /*
-             Para ativar o cors termporatiamente clicando acessando o 
-             link a seguir antes de rodar a aplicação no stackblitz
-             : https://cors-anywhere.herokuapp.com/corsdemo
-             'https://cors-anywhere.herokuapp.com/http://200.130.152.78:5678/webhook/mentoria'
-        */
       const response = await fetch(
         'https://n8n.incluc0de.com.br/webhook/mentoread',
         {
           method: 'POST',
+
           headers: {
             'Content-Type': 'application/json',
             'x-requested-with': 'XMLHttpRequest',
           },
+
           body: JSON.stringify({
             sessionId: sessionId,
             user_message: message,
@@ -140,35 +157,85 @@ const ActionProvider = ({ createChatBotMessage, setState, children }) => {
         }
       );
 
+      // Trata respostas HTTP com erro
+      if (!response.ok) {
+        throw new Error(
+          `Erro HTTP: ${response.status}`
+        );
+      }
+
       const data = await response.json();
+
       console.log(data[0]);
+
       const botReply =
-        data[0].output || 'Não consegui entender sua solicitação.';
-      //const botReply = data;
-      const botMessage = createChatBotMessage(botReply);
+        data?.[0]?.output ||
+        'Não consegui entender sua solicitação.';
+
+      const botMessage =
+        createChatBotMessage(botReply);
 
       setState((prev) => ({
         ...prev,
-        messages: [...prev.messages, botMessage],
+
+        messages: [
+          ...prev.messages,
+          botMessage,
+        ],
       }));
     } catch (error) {
-      console.error('Erro ao conectar com o webhook:', error);
+      console.error(
+        'Erro ao conectar com o webhook:',
+        error
+      );
+
       const botMessage = createChatBotMessage(
         'Erro ao conectar com o agente de IA 😢'
       );
+
       setState((prev) => ({
         ...prev,
-        messages: [...prev.messages, botMessage],
+
+        messages: [
+          ...prev.messages,
+          botMessage,
+        ],
       }));
+    } finally {
+      // Remove o indicador de carregamento,
+      // ocorrendo sucesso ou erro
+      setLoading(false);
     }
   };
 
-  return React.Children.map(children, (child) =>
-    React.cloneElement(child, { actions: { handleUserMessage } })
+  return React.Children.map(
+    children,
+    (child) =>
+      React.cloneElement(
+        child,
+        {
+          actions: {
+            handleUserMessage,
+          },
+        }
+      )
   );
 };
 
+
+// === Componente principal ===
 export default function Chat() {
+  // Controla se o agente está processando a pergunta
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Wrapper para permitir passar setLoading ao ActionProvider
+  const CustomActionProvider = (props) => (
+    <ActionProvider
+      {...props}
+      setLoading={setIsLoading}
+    />
+  );
+
   return (
     <div
       style={{
@@ -177,45 +244,50 @@ export default function Chat() {
         alignItems: 'center',
         justifyContent: 'flex-start',
         width: '100%',
-        minHeight: '100vh', // ocupa toda a altura da tela
+        minHeight: '100vh',
         margin: 0,
         paddingTop: '1px',
         boxSizing: 'border-box',
-        //backgroundColor: '#f8f9f6', // opcional, fundo neutro
       }}
     >
+      {/* Banner MentorIA */}
       <img
         src={`${import.meta.env.BASE_URL}MentorIA_EaD_300kb.svg`}
         alt="Banner MentorIA"
         style={{
           display: 'block',
-          margin: '0 auto 0 auto',
+          margin: '0 auto',
           width: '65%',
           maxWidth: '900px',
           height: 'auto',
         }}
       />
-      <Chatbot
-        config={config}
-        messageParser={MessageParser}
-        actionProvider={ActionProvider}
-        headerText="Assistente Virtual - EaD"
-        placeholderText="Digite sua dúvida..."
-      />
-      {/*<a
-        href="https://cors-anywhere.herokuapp.com/corsdemo"
-        target="_blank"
-        rel="noopener noreferrer"
-        style={{
-          marginTop: '10px',
-          color: '#509E2F',
-          fontWeight: 'bold',
-          textDecoration: 'none',
-          fontFamily: 'Poppins, sans-serif',
-        }}
-      >
-        🔗 Clique aqui caso não responda adequadamente
-      </a>*/}
+
+      {/* Wrapper do chatbot */}
+      <div className="chat-wrapper">
+        <Chatbot
+          config={config}
+          messageParser={MessageParser}
+          actionProvider={CustomActionProvider}
+          headerText="Assistente Virtual - EaD"
+          placeholderText="Digite sua dúvida..."
+        />
+
+        {/* Indicador de processamento */}
+        {isLoading && (
+          <div className="mentoria-loading">
+            <span className="mentoria-loading-text">
+              🔎 Consultando a base de conhecimento
+            </span>
+
+            <span className="loading-dots">
+              <span></span>
+              <span></span>
+              <span></span>
+            </span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
