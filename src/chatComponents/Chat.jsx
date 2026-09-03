@@ -18,17 +18,21 @@ function getTurno() {
 
 // Função principal para gerar o sessionId
 function generateSessionId() {
-  const hoje = new Date();
+  const agora = new Date();
 
-  const ano = hoje.getFullYear();
-  const mes = String(hoje.getMonth() + 1).padStart(2, '0');
-  const dia = String(hoje.getDate()).padStart(2, '0');
+  const ano = agora.getFullYear();
+  const mes = String(agora.getMonth() + 1).padStart(2, '0');
+  const dia = String(agora.getDate()).padStart(2, '0');
+
+  const hora = String(agora.getHours()).padStart(2, '0');
+  const minuto = String(agora.getMinutes()).padStart(2, '0');
+  const segundo = String(agora.getSeconds()).padStart(2, '0');
 
   const data = `${ano}${mes}${dia}`;
+  const horario = `${hora}${minuto}${segundo}`;
 
   const turno = getTurno();
 
-  // Identifica o navegador
   const browser = (() => {
     const ua = navigator.userAgent.toLowerCase();
 
@@ -41,7 +45,7 @@ function generateSessionId() {
     return 'outro';
   })();
 
-  return `${data}_${turno}_${browser}`;
+  return `${data}_${horario}_${turno}_${browser}`;
 }
 
 // Gera o sessionId
