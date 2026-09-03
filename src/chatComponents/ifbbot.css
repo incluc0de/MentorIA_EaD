@@ -731,7 +731,7 @@
        ==================================== */
 
     .mentoria-banner {
-        width: calc(100% - 120px);
+        width: calc(90% - 120px);
         max-width: none;
 
         margin-left: 10px;
